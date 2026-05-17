@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Roomly Book",
+    "slug": "roomly-book",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F6E56"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kwintisoft.roomlybook",
+      "usesAppleSignIn": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F6E56"
+      },
+      "package": "com.kwintisoft.roomlybook"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0F6E56"
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "scheme": "roomlybook",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

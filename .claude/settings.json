@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx expo *)",
+      "Bash(npm show *)",
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -c \"import json,sys; versions=json.load\\(sys.stdin\\); print\\('expo-router SDK52/53:', versions[-1] if isinstance\\(versions,list\\) else versions\\)\")",
+      "Bash(python3 -c \"import json,sys; versions=json.load\\(sys.stdin\\); print\\('expo-router SDK54:', versions[-1] if isinstance\\(versions,list\\) else versions\\)\")",
+      "Bash(curl -s \"https://raw.githubusercontent.com/expo/expo/sdk-54/packages/expo/package.json\")",
+      "Read(//private/tmp/**)",
+      "Bash(npm pack *)",
+      "Bash(tar -xf expo-54.0.34.tgz)",
+      "Read(//tmp/package/**)",
+      "Bash(rm -rf /tmp/expo-54.0.34.tgz /tmp/package)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('mmkv latest:', d['version']\\)\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('navigation latest:', d['version']\\)\")",
+      "Bash(npm install *)",
+      "Bash(npm cache *)",
+      "Bash(sudo chown -R 501:20 \"/Users/anaskaab/.npm\")",
+      "Bash(yarn install *)",
+      "Bash(yarn add *)",
+      "Bash(kill %1)",
+      "Bash(npx tsc *)"
+    ]
+  }
+}
