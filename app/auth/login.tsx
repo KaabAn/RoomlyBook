@@ -95,7 +95,7 @@ export default function LoginScreen() {
 
           <View style={styles.field}>
             <Text style={styles.label}>{t('auth.password')}</Text>
-            <View style={styles.passRow}>
+            <View style={styles.passWrapper}>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
@@ -186,9 +186,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface, borderWidth: 0.5, borderColor: COLORS.borderStrong,
     borderRadius: RADIUS.md, padding: SPACING.md, fontSize: FONTS.sizes.sm, color: COLORS.text,
   },
-  passRow:  { flexDirection: 'row', alignItems: 'center' },
-  passInput:{ flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0 },
-  eyeBtn:   { padding: SPACING.md, backgroundColor: COLORS.surface, borderWidth: 0.5, borderLeftWidth: 0, borderColor: COLORS.borderStrong, borderTopRightRadius: RADIUS.md, borderBottomRightRadius: RADIUS.md },
+  passWrapper: { position: 'relative' },
+  passInput:   { paddingRight: 48 },
+  eyeBtn:      { position: 'absolute', right: 0, top: 0, bottom: 0, paddingHorizontal: SPACING.md, alignItems: 'center', justifyContent: 'center' },
 
   btn:         { backgroundColor: COLORS.primary, borderRadius: RADIUS.lg, padding: SPACING.md, alignItems: 'center', marginTop: SPACING.sm },
   btnDisabled: { opacity: 0.6 },

@@ -254,6 +254,26 @@ export function useSetMemberRole() {
   })
 }
 
+/** Remove a member from the selected institution (admin). */
+export function useRemoveMember() {
+  const qc         = useQueryClient()
+  const selectedId = useAppStore((s) => s.selectedInstitutionId)
+
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      if (!selectedId) throw new Error('Aucun organisme sélectionné')
+      const { error } = await supabase.rpc('remove_member', {
+        p_user_id:        userId,
+        p_institution_id: selectedId,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['institution-members', selectedId] })
+    },
+  })
+}
+
 /** Regenerate invite code for the selected institution (admin). */
 export function useRegenerateInviteCode() {
   const qc = useQueryClient()

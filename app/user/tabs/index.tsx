@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
-import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native'
+import { useState, useMemo, useCallback } from 'react'
+import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
+import { useQueryClient } from '@tanstack/react-query'
 import { useMyInstitutions } from '@/hooks/useInstitutions'
 import { useAppStore } from '@/store'
 import { COLORS, FONTS, SPACING, RADIUS } from '@/constants'
@@ -26,11 +27,19 @@ const ORG_TYPE_ICONS: Record<OrgType, keyof typeof Ionicons.glyphMap> = {
 export default function UserHomeScreen() {
   const { t }        = useTranslation()
   const router       = useRouter()
+  const qc           = useQueryClient()
   const setSelected  = useAppStore((s) => s.setSelectedInstitution)
   const institutions = useMyInstitutions()
 
   const [search,     setSearch]     = useState('')
   const [typeFilter, setTypeFilter] = useState<OrgType | 'all'>('all')
+  const [refreshing, setRefreshing] = useState(false)
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await qc.invalidateQueries({ queryKey: ['my-institutions'] })
+    setRefreshing(false)
+  }, [qc])
 
   const filtered = useMemo(() =>
     institutions.filter((inst) => {
@@ -60,7 +69,11 @@ export default function UserHomeScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} colors={[COLORS.primary]} />}
+    >
       <View style={styles.searchRow}>
         <Ionicons name="search-outline" size={16} color={COLORS.textHint} style={styles.searchIcon} />
         <TextInput

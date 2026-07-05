@@ -1,5 +1,6 @@
 import { ScrollView, View, Text, StyleSheet, ActivityIndicator } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
+import { useAppStore } from '@/store'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { Ionicons } from '@expo/vector-icons'
@@ -51,6 +52,8 @@ export default function BookingDetailScreen() {
     enabled: !!id,
   })
 
+  const isAdmin = useAppStore((s) => s.memberRole) === 'admin'
+
   const { data: validatorName } = useQuery({
     queryKey: ['profile-name', booking?.validatedBy],
     queryFn: async () => {
@@ -99,25 +102,43 @@ export default function BookingDetailScreen() {
       </View>
 
       {/* Traçabilité de la décision */}
-      {hasDecision && (
-        <View style={[styles.traceCard, { borderColor: cfg.border, backgroundColor: cfg.bg + '88' }]}>
-          <Ionicons
-            name={booking.status === 'validated' ? 'checkmark-done-outline' : 'close-circle-outline'}
-            size={16}
-            color={cfg.text}
-          />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.traceLabel, { color: cfg.text }]}>
-              {booking.status === 'validated' ? t('detail.validatedBy') : t('detail.refusedBy')}
-            </Text>
-            <Text style={[styles.traceName, { color: cfg.text }]}>
-              {validatorName ?? t('profile.noName')}
-            </Text>
-            {booking.refuseReason && (
-              <Text style={[styles.traceReason, { color: cfg.text }]}>"{booking.refuseReason}"</Text>
-            )}
+      {isAdmin ? (
+        /* Admin : label + nom + motif complet */
+        hasDecision && (
+          <View style={[styles.traceCard, { borderColor: cfg.border, backgroundColor: cfg.bg + '88' }]}>
+            <Ionicons
+              name={booking.status === 'validated' ? 'checkmark-done-outline' : 'close-circle-outline'}
+              size={16}
+              color={cfg.text}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.traceLabel, { color: cfg.text }]}>
+                {booking.status === 'validated' ? t('detail.validatedBy') : t('detail.refusedBy')}
+              </Text>
+              <Text style={[styles.traceName, { color: cfg.text }]}>
+                {validatorName ?? t('profile.noName')}
+              </Text>
+              {booking.refuseReason && (
+                <Text style={[styles.traceReason, { color: cfg.text }]}>
+                  "{booking.refuseReason === 'auto_conflict' ? t('booking.autoConflictReason') : booking.refuseReason}"
+                </Text>
+              )}
+            </View>
           </View>
-        </View>
+        )
+      ) : (
+        /* User : uniquement si validée — "Validée" + "par [nom]" */
+        booking.status === 'validated' && validatorName && (
+          <View style={[styles.traceCard, { borderColor: cfg.border, backgroundColor: cfg.bg + '88' }]}>
+            <Ionicons name="checkmark-done-outline" size={16} color={cfg.text} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.traceName, { color: cfg.text }]}>{t('status.validated')}</Text>
+              <Text style={[styles.traceLabel, { color: cfg.text }]}>
+                {t('common.by')} {validatorName}
+              </Text>
+            </View>
+          </View>
+        )
       )}
 
       {/* Détails */}

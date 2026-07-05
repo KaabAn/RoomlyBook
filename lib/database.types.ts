@@ -243,6 +243,18 @@ export type Database = {
         Args:    Record<string, never>
         Returns: undefined
       }
+      remove_member: {
+        Args:    { p_user_id: string; p_institution_id: string }
+        Returns: undefined
+      }
+      get_institution_admin_tokens: {
+        Args:    { p_institution_id: string }
+        Returns: Array<{ push_token: string }>
+      }
+      get_booking_requester_token: {
+        Args:    { p_booking_id: string }
+        Returns: string | null
+      }
     }
   }
 }

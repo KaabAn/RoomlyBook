@@ -12,16 +12,20 @@ import { loadUserData } from '@/hooks/useAuth'
 import { registerForPushNotifications } from '@/lib/notifications'
 import { COLORS } from '@/constants'
 
+async function savePushToken(userId: string): Promise<void> {
+  const token = await registerForPushNotifications()
+  if (!token) return
+  await supabase.from('profiles').update({ push_token: token }).eq('id', userId)
+}
+
 export default function RootLayout() {
   useEffect(() => {
-    registerForPushNotifications()
-
     supabase.auth.getSession().then(({ data: { session } }) => {
       useAppStore.getState().setSession(session)
       if (session?.user) {
-        loadUserData(session.user.id).finally(() => {
-          useAppStore.getState().setAuthLoading(false)
-        })
+        loadUserData(session.user.id)
+          .then(() => savePushToken(session.user.id))
+          .finally(() => useAppStore.getState().setAuthLoading(false))
       } else {
         useAppStore.getState().setAuthLoading(false)
       }
@@ -32,6 +36,7 @@ export default function RootLayout() {
         useAppStore.getState().setSession(session)
         if (session?.user) {
           await loadUserData(session.user.id)
+          savePushToken(session.user.id)
         } else {
           useAppStore.getState().setProfile(null)
           useAppStore.getState().setMemberRole(null)

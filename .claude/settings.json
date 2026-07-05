@@ -20,7 +20,17 @@
       "Bash(yarn install *)",
       "Bash(yarn add *)",
       "Bash(kill %1)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(file /Users/anaskaab/Documents/Projets/salle-reservation/assets/*.png)",
+      "Bash(convert --version)",
+      "Bash(sips --getProperty pixelWidth /Users/anaskaab/Documents/Projets/salle-reservation/assets/icon.png)",
+      "Bash(python3 -c \"from PIL import Image; print\\('PIL OK'\\)\")",
+      "Bash(node -e \"require\\('sharp'\\); console.log\\('sharp OK'\\)\")",
+      "Bash(python3)",
+      "Bash(brew install *)",
+      "Bash(rtk --version)",
+      "Bash(rtk grep *)",
+      "Bash(rtk tsc *)"
     ]
   }
 }

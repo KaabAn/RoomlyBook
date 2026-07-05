@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { useState, useCallback } from 'react'
+import { ScrollView, View, Text, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
+import { useQueryClient } from '@tanstack/react-query'
 import { useBookings } from '@/hooks/useBookings'
 import { BookingCard } from '@/components/booking/BookingCard'
 import { STATUS_CONFIG, COLORS, FONTS, SPACING, RADIUS } from '@/constants'
@@ -19,13 +20,25 @@ const FILTERS: Array<{ key: 'all' | BookingStatus; labelKey: string }> = [
 export default function UserBookingsScreen() {
   const { t }   = useTranslation()
   const router  = useRouter()
-  const [filter, setFilter] = useState<'all' | BookingStatus>('all')
+  const qc      = useQueryClient()
+  const [filter,     setFilter]     = useState<'all' | BookingStatus>('all')
+  const [refreshing, setRefreshing] = useState(false)
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await qc.invalidateQueries({ queryKey: ['bookings'] })
+    setRefreshing(false)
+  }, [qc])
 
   const statusFilter = filter === 'all' ? undefined : [filter] as BookingStatus[]
   const bookings = useBookings({ status: statusFilter })
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} colors={[COLORS.primary]} />}
+    >
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters}>
         {FILTERS.map(({ key, labelKey }) => {
           const cfg    = key !== 'all' ? STATUS_CONFIG[key] : null

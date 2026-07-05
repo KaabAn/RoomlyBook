@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAppStore } from '@/store'
 import {
   useCurrentInstitution, useRegenerateInviteCode,
-  useInstitutionMembers, useSetMemberRole,
+  useInstitutionMembers, useSetMemberRole, useRemoveMember,
 } from '@/hooks/useInstitutions'
 import { COLORS, FONTS, SPACING, RADIUS } from '@/constants'
 
@@ -19,6 +19,7 @@ export default function AdminProfileScreen() {
   const regenMut             = useRegenerateInviteCode()
   const members              = useInstitutionMembers()
   const setRoleMut           = useSetMemberRole()
+  const removeMut            = useRemoveMember()
 
   const handleLogout = async () => {
     await signOut()
@@ -50,6 +51,27 @@ export default function AdminProfileScreen() {
             try {
               await deleteAccount()
               router.replace('/auth/login')
+            } catch (e: any) {
+              Alert.alert(t('common.error'), e?.message ?? String(e))
+            }
+          },
+        },
+      ]
+    )
+  }
+
+  const handleRemoveMember = (userId: string, name: string | null) => {
+    Alert.alert(
+      t('members.removeTitle'),
+      t('members.removeConfirm', { name: name ?? userId }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('members.remove'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await removeMut.mutateAsync(userId)
             } catch (e: any) {
               Alert.alert(t('common.error'), e?.message ?? String(e))
             }
@@ -147,15 +169,24 @@ export default function AdminProfileScreen() {
                 </Text>
               </View>
               {m.userId !== currentUserId && (
-                <TouchableOpacity
-                  onPress={() => handleRoleChange(m.userId, m.fullName, m.role)}
-                  disabled={setRoleMut.isPending}
-                  style={styles.roleBtn}
-                >
-                  <Text style={styles.roleBtnText}>
-                    {m.role === 'admin' ? t('members.demote') : t('members.promote')}
-                  </Text>
-                </TouchableOpacity>
+                <View style={styles.memberActions}>
+                  <TouchableOpacity
+                    onPress={() => handleRoleChange(m.userId, m.fullName, m.role)}
+                    disabled={setRoleMut.isPending || removeMut.isPending}
+                    style={styles.roleBtn}
+                  >
+                    <Text style={styles.roleBtnText}>
+                      {m.role === 'admin' ? t('members.demote') : t('members.promote')}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleRemoveMember(m.userId, m.fullName)}
+                    disabled={setRoleMut.isPending || removeMut.isPending}
+                    style={styles.removeBtn}
+                  >
+                    <Ionicons name="person-remove-outline" size={15} color={COLORS.refused.text} />
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
           ))}
@@ -223,8 +254,10 @@ const styles = StyleSheet.create({
   memberAvatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   memberName:   { fontSize: FONTS.sizes.sm, fontWeight: FONTS.weights.medium, color: COLORS.text },
   memberRole:   { fontSize: FONTS.sizes.xs, marginTop: 1 },
+  memberActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
   roleBtn:      { paddingHorizontal: SPACING.sm, paddingVertical: 4, borderRadius: RADIUS.sm, borderWidth: 0.5, borderColor: COLORS.borderStrong },
   roleBtnText:  { fontSize: FONTS.sizes.xs, color: COLORS.textMuted, fontWeight: FONTS.weights.medium },
+  removeBtn:    { width: 28, height: 28, borderRadius: RADIUS.sm, borderWidth: 0.5, borderColor: COLORS.refused.border, backgroundColor: COLORS.refused.bg, alignItems: 'center', justifyContent: 'center' },
 
   section:  { backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, borderWidth: 0.5, borderColor: COLORS.border, width: '100%', overflow: 'hidden' },
   row:      { flexDirection: 'row', alignItems: 'center', padding: SPACING.md, gap: SPACING.md, borderBottomWidth: 0.5, borderBottomColor: COLORS.border },

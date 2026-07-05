@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { useState, useMemo, useCallback } from 'react'
+import { ScrollView, View, Text, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAppStore } from '@/store'
 import { useBookings } from '@/hooks/useBookings'
 import { useRooms } from '@/hooks/useRooms'
@@ -62,7 +63,15 @@ const PERIODS: Array<{ key: Period; labelKey: string }> = [
 export default function AdminDashboardScreen() {
   const { t }  = useTranslation()
   const router = useRouter()
-  const [period, setPeriod] = useState<Period>('month')
+  const qc     = useQueryClient()
+  const [period,     setPeriod]     = useState<Period>('month')
+  const [refreshing, setRefreshing] = useState(false)
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await qc.invalidateQueries()
+    setRefreshing(false)
+  }, [qc])
 
   const { from, to } = dateRange(period)
   const all         = useBookings({ dateFrom: from, dateTo: to })
@@ -78,7 +87,11 @@ export default function AdminDashboardScreen() {
   const recent = useMemo(() => [...all].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5), [all])
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} colors={[COLORS.primary]} />}
+    >
       {/* Institution */}
       {institution && (
         <View style={styles.orgBanner}>

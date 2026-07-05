@@ -3,6 +3,7 @@ import { Alert } from 'react-native'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAppStore } from '@/store'
+import { sendPushNotification } from '@/lib/notifications'
 import type { Booking, BookingFilter, BookingStatus } from '@/types'
 import type { DbBooking } from '@/lib/database.types'
 
@@ -75,6 +76,51 @@ export function usePendingBookings() {
   return useBookings({ status: ['pending', 'inProgress'] })
 }
 
+/** Profile full name for a given user id (cached, used in admin cards). */
+export function useProfileName(userId: string | undefined) {
+  const { data } = useQuery({
+    queryKey: ['profile-name', userId],
+    queryFn: async () => {
+      const { data } = await supabase.rpc('get_profile_name', { p_user_id: userId! })
+      return data as string | null
+    },
+    enabled: !!userId,
+    staleTime: 5 * 60 * 1000,
+  })
+  return data ?? null
+}
+
+/** Validated bookings that overlap with the given room/date/time (for conflict warning in form). */
+export function useValidatedConflicts(
+  roomId:    string | undefined,
+  date:      string,
+  startTime: string,
+  endTime:   string,
+) {
+  const timeOk = /^\d{2}:\d{2}$/.test(startTime) && /^\d{2}:\d{2}$/.test(endTime) && startTime < endTime
+  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date)
+
+  const { data = [] } = useQuery({
+    queryKey: ['validated-conflicts', roomId, date, startTime, endTime],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('id, start_time, end_time, association')
+        .eq('room_id', roomId!)
+        .eq('date', date)
+        .eq('status', 'validated')
+        .lt('start_time', endTime)
+        .gt('end_time', startTime)
+      if (error) throw error
+      return (data ?? []) as Array<{ id: string; start_time: string; end_time: string; association: string }>
+    },
+    enabled: !!roomId && dateOk && timeOk,
+    staleTime: 30_000,
+  })
+
+  return data
+}
+
 /** Upcoming validated bookings. */
 export function useUpcomingBookings(limit?: number) {
   const today = new Date().toISOString().split('T')[0]
@@ -102,6 +148,15 @@ export function useBookingActions() {
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['bookings'] })
 
+  const notifyRequester = async (bookingId: string, title: string, body: string) => {
+    try {
+      const { data: token } = await supabase.rpc('get_booking_requester_token', { p_booking_id: bookingId })
+      if (token) {
+        await sendPushNotification(token, { type: 'booking_confirmed', bookingId, title, body })
+      }
+    } catch {}
+  }
+
   const validateMut = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc('set_booking_status', {
@@ -109,6 +164,7 @@ export function useBookingActions() {
         p_status:     'validated',
       })
       if (error) throw error
+      await notifyRequester(id, '✅ Réservation validée', 'Votre demande de réservation a été acceptée.')
     },
     onSuccess: invalidate,
     onError: (e: any) => Alert.alert('Erreur validation', e?.message ?? String(e)),
@@ -122,6 +178,7 @@ export function useBookingActions() {
         p_refuse_reason: reason,
       })
       if (error) throw error
+      await notifyRequester(id, '❌ Réservation refusée', 'Votre demande de réservation a été refusée.')
     },
     onSuccess: invalidate,
     onError: (e: any) => Alert.alert('Erreur refus', e?.message ?? String(e)),
@@ -153,6 +210,25 @@ export function useBookingActions() {
     }
 
     invalidate()
+
+    // Notifier les admins de l'organisme
+    try {
+      const { data: tokens } = await supabase.rpc('get_institution_admin_tokens', {
+        p_institution_id: institutionId,
+      })
+      await Promise.all(
+        (tokens ?? []).map((row: { push_token: string }) =>
+          sendPushNotification(row.push_token, {
+            type:      'booking_pending',
+            bookingId: '',
+            title:     '📋 Nouvelle demande de réservation',
+            body:      `${data.purpose} · ${data.date} ${data.startTime}–${data.endTime}`,
+          })
+        )
+      )
+    } catch {
+      // Échec notif silencieux — ne pas bloquer la soumission
+    }
   }
 
   return {

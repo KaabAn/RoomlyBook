@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
 import { useRoom } from '@/hooks/useRooms'
-import { useBookingActions } from '@/hooks/useBookings'
+import { useBookingActions, useValidatedConflicts } from '@/hooks/useBookings'
 import { COLORS, FONTS, SPACING, RADIUS } from '@/constants'
 
 interface FormState {
@@ -25,13 +25,15 @@ export default function BookingFormScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>()
   const room       = useRoom(roomId)
   const { submit } = useBookingActions()
-  const [form, setForm] = useState<FormState>(INITIAL)
-  const [done, setDone] = useState(false)
+  const [form, setForm]         = useState<FormState>(INITIAL)
+  const [done, setDone]         = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const setF = (k: keyof FormState, v: string) => setForm((p) => ({ ...p, [k]: v }))
-  const isValid = form.purpose && form.association && form.contactName
 
-  const [submitting, setSubmitting] = useState(false)
+  const conflicts  = useValidatedConflicts(roomId, form.date, form.startTime, form.endTime)
+  const hasConflict = conflicts.length > 0
+  const isValid = form.purpose && form.association && form.contactName
 
   const handleSubmit = async () => {
     if (submitting) return
@@ -65,15 +67,18 @@ export default function BookingFormScreen() {
     </View>
   )
 
-  const fields: Array<{ label: string; key: keyof FormState; type?: string; placeholder?: string; required?: boolean }> = [
-    { label: t('booking.date'),        key: 'date',        required: true },
-    { label: t('booking.startTime'),   key: 'startTime',   required: true },
-    { label: t('booking.endTime'),     key: 'endTime',     required: true },
+  const timeFields: Array<{ label: string; key: keyof FormState }> = [
+    { label: t('booking.date'),      key: 'date'      },
+    { label: t('booking.startTime'), key: 'startTime' },
+    { label: t('booking.endTime'),   key: 'endTime'   },
+  ]
+
+  const infoFields: Array<{ label: string; key: keyof FormState; placeholder?: string; kbType?: string; required?: boolean }> = [
     { label: t('booking.purpose'),     key: 'purpose',     placeholder: t('booking.purposePlaceholder'), required: true },
-    { label: t('booking.association'), key: 'association', placeholder: t('booking.assocPlaceholder'),  required: true },
-    { label: t('booking.contactName'), key: 'contactName', required: true },
-    { label: t('booking.contactPhone'),key: 'contactPhone',type: 'phone-pad' },
-    { label: t('booking.contactEmail'),key: 'contactEmail',type: 'email-address' },
+    { label: t('booking.association'), key: 'association', placeholder: t('booking.assocPlaceholder'),   required: true },
+    { label: t('booking.contactName'), key: 'contactName',                                               required: true },
+    { label: t('booking.contactPhone'),key: 'contactPhone',kbType: 'phone-pad' },
+    { label: t('booking.contactEmail'),key: 'contactEmail',kbType: 'email-address' },
   ]
 
   return (
@@ -86,7 +91,39 @@ export default function BookingFormScreen() {
         </View>
       )}
 
-      {fields.map((f) => (
+      {/* Champs horaires */}
+      {timeFields.map((f) => (
+        <View key={f.key} style={styles.field}>
+          <Text style={styles.label}>
+            {f.label}<Text style={{ color: COLORS.refused.text }}> *</Text>
+          </Text>
+          <TextInput
+            value={form[f.key]}
+            onChangeText={(v) => setF(f.key, v)}
+            style={styles.input}
+            placeholderTextColor={COLORS.textHint}
+          />
+        </View>
+      ))}
+
+      {/* Alerte créneau déjà validé */}
+      {hasConflict && (
+        <View style={styles.conflictBanner}>
+          <Ionicons name="warning-outline" size={18} color="#92400E" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.conflictTitle}>{t('booking.slotConflictTitle')}</Text>
+            <Text style={styles.conflictText}>{t('booking.slotConflictSub')}</Text>
+            {conflicts.map((c) => (
+              <Text key={c.id} style={styles.conflictItem}>
+                · {c.association}  {c.start_time}–{c.end_time}
+              </Text>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* Champs d'information */}
+      {infoFields.map((f) => (
         <View key={f.key} style={styles.field}>
           <Text style={styles.label}>
             {f.label}{f.required && <Text style={{ color: COLORS.refused.text }}> *</Text>}
@@ -95,7 +132,7 @@ export default function BookingFormScreen() {
             value={form[f.key]}
             onChangeText={(v) => setF(f.key, v)}
             placeholder={f.placeholder}
-            keyboardType={f.type as any}
+            keyboardType={f.kbType as any}
             style={styles.input}
             placeholderTextColor={COLORS.textHint}
           />
@@ -142,6 +179,16 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md, padding: SPACING.md, fontSize: FONTS.sizes.sm, color: COLORS.text,
   },
   textarea: { minHeight: 72 },
+
+  conflictBanner: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.sm,
+    backgroundColor: '#FFFBEB', borderWidth: 0.5, borderColor: '#F59E0B',
+    borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.md,
+  },
+  conflictTitle: { fontSize: FONTS.sizes.sm, fontWeight: FONTS.weights.semibold, color: '#92400E', marginBottom: 2 },
+  conflictText:  { fontSize: FONTS.sizes.xs, color: '#92400E' },
+  conflictItem:  { fontSize: FONTS.sizes.xs, color: '#92400E', marginTop: 3 },
+
   submitBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     backgroundColor: COLORS.primary, borderRadius: RADIUS.lg,

@@ -66,8 +66,11 @@ export default {
       success:            'تم إرسال الطلب !',
       successSub:         'تم إخطار المسؤولين. ستتلقى ردًا عبر الإشعارات.',
       goToMyBookings:     'عرض حجوزاتي',
-      conflictError:      'هذا الوقت محجوز بالفعل.',
-      timeError:          'يجب أن يكون وقت النهاية بعد وقت البداية.',
+      conflictError:       'هذا الوقت محجوز بالفعل.',
+      timeError:           'يجب أن يكون وقت النهاية بعد وقت البداية.',
+      slotConflictTitle:   'الفترة مشغولة',
+      slotConflictSub:     'يوجد حجز مقبول يتداخل مع هذه الفترة جزئيًا أو كليًا. يمكنك تقديم طلبك على أي حال.',
+      autoConflictReason:  'تم الإلغاء تلقائيًا — تم قبول طلب آخر لنفس الفترة.',
     },
 
     myBookings: {
@@ -94,6 +97,17 @@ export default {
       email:        'البريد',
       notes:        'ملاحظات',
       refuseReason: 'سبب الرفض',
+    },
+
+    members: {
+      title:         'الأعضاء',
+      roleAdmin:     'مدير',
+      roleMember:    'عضو',
+      promote:       'ترقية إلى مدير',
+      demote:        'خفض إلى عضو',
+      remove:        'إزالة',
+      removeTitle:   'إزالة العضو',
+      removeConfirm: 'سيتم إزالة {{name}} من المنظمة ولن يتمكن من الحجز حتى تمنحه رمز دعوة جديدًا.',
     },
 
     admin: {

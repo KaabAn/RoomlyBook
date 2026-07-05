@@ -252,8 +252,11 @@ export default {
       success:            'Demande envoyée !',
       successSub:         'Les responsables ont été notifiés. Vous recevrez une réponse par notification.',
       goToMyBookings:     'Voir mes réservations',
-      conflictError:      'Ce créneau est déjà réservé.',
-      timeError:          "L'heure de fin doit être après l'heure de début.",
+      conflictError:        'Ce créneau est déjà réservé.',
+      timeError:            "L'heure de fin doit être après l'heure de début.",
+      slotConflictTitle:    'Créneau déjà occupé',
+      slotConflictSub:      'Une réservation validée couvre tout ou partie de ce créneau. Votre demande peut toujours être soumise.',
+      autoConflictReason:   'Annulé automatiquement — un autre créneau concurrent a été validé.',
     },
 
     // ─── Mes réservations (utilisateur) ──────────────────────────────────────
@@ -289,11 +292,14 @@ export default {
 
     // ─── Membres ─────────────────────────────────────────────────────────────
     members: {
-      title:      'Membres',
-      roleAdmin:  'Administrateur',
-      roleMember: 'Membre',
-      promote:    'Promouvoir admin',
-      demote:     'Rétrograder membre',
+      title:         'Membres',
+      roleAdmin:     'Administrateur',
+      roleMember:    'Membre',
+      promote:       'Promouvoir admin',
+      demote:        'Rétrograder membre',
+      remove:        'Retirer',
+      removeTitle:   'Retirer le membre',
+      removeConfirm: '{{name}} sera retiré de l\'organisme et ne pourra plus réserver jusqu\'à ce que vous lui communiquiez un nouveau code d\'invitation.',
     },
 
     // ─── Administration ───────────────────────────────────────────────────────

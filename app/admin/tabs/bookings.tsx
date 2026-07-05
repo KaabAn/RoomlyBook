@@ -1,27 +1,88 @@
-import { useState } from 'react'
-import { ScrollView, View, Text, TouchableOpacity, TextInput, Modal, StyleSheet } from 'react-native'
+import { useState, useCallback } from 'react'
+import { ScrollView, View, Text, TouchableOpacity, TextInput, Modal, StyleSheet, RefreshControl } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
-import { usePendingBookings, useBookings, useBookingActions } from '@/hooks/useBookings'
+import { useQueryClient } from '@tanstack/react-query'
+import { usePendingBookings, useBookings, useBookingActions, useProfileName } from '@/hooks/useBookings'
 import { useRooms } from '@/hooks/useRooms'
 import { BookingCard } from '@/components/booking/BookingCard'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { COLORS, FONTS, SPACING, RADIUS } from '@/constants'
+import type { Booking } from '@/types'
 
 type Tab = 'pending' | 'all'
+
+function PendingCard({
+  booking, rooms, onValidate, onRefuse, onPress,
+}: {
+  booking:    Booking
+  rooms:      ReturnType<typeof useRooms>
+  onValidate: (id: string) => void
+  onRefuse:   (id: string) => void
+  onPress:    (id: string) => void
+}) {
+  const { t }         = useTranslation()
+  const requesterName = useProfileName(booking.requestedBy)
+  const roomName      = rooms.find((r) => r.id === booking.roomId)?.name ?? booking.roomId
+
+  return (
+    <TouchableOpacity style={styles.pendingCard} onPress={() => onPress(booking.id)} activeOpacity={0.85}>
+      <View style={styles.pendingHeader}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.pendingRoom}>{roomName}</Text>
+          <Text style={styles.pendingMeta}>{booking.date} · {booking.startTime}–{booking.endTime}</Text>
+        </View>
+        <StatusBadge status={booking.status} small />
+      </View>
+      <Text style={styles.pendingPurpose}>{booking.purpose}</Text>
+      <Text style={styles.pendingAssoc}>{booking.association} · {booking.contactName}</Text>
+      {requesterName && (
+        <View style={styles.requesterRow}>
+          <Ionicons name="person-circle-outline" size={13} color={COLORS.primary} />
+          <Text style={styles.requesterName}>{requesterName}</Text>
+        </View>
+      )}
+      {booking.notes ? <Text style={styles.pendingNotes}>{booking.notes}</Text> : null}
+      <View style={styles.actions}>
+        <TouchableOpacity
+          style={[styles.btn, styles.btnValidate]}
+          onPress={(e) => { e.stopPropagation?.(); onValidate(booking.id) }}
+        >
+          <Ionicons name="checkmark" size={16} color={COLORS.validated.text} />
+          <Text style={[styles.btnText, { color: COLORS.validated.text }]}>{t('admin.validate')}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.btn, styles.btnRefuse]}
+          onPress={(e) => { e.stopPropagation?.(); onRefuse(booking.id) }}
+        >
+          <Ionicons name="close" size={16} color={COLORS.refused.text} />
+          <Text style={[styles.btnText, { color: COLORS.refused.text }]}>{t('admin.refuse')}</Text>
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  )
+}
 
 export default function AdminBookingsScreen() {
   const { t }   = useTranslation()
   const router  = useRouter()
+  const qc      = useQueryClient()
   const [tab,         setTab]         = useState<Tab>('pending')
   const [refuseId,    setRefuseId]    = useState<string | null>(null)
   const [refuseReason,setRefuseReason]= useState('')
+  const [refreshing,  setRefreshing]  = useState(false)
 
   const pending   = usePendingBookings()
   const allBooks  = useBookings()
   const rooms     = useRooms()
   const { validate, refuse } = useBookingActions()
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await qc.invalidateQueries({ queryKey: ['bookings'] })
+    setRefreshing(false)
+  }, [qc])
 
   const confirmRefuse = () => {
     if (!refuseId) return
@@ -31,7 +92,11 @@ export default function AdminBookingsScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} colors={[COLORS.primary]} />}
+    >
       {/* Tab bar */}
       <View style={styles.tabBar}>
         {([
@@ -56,28 +121,14 @@ export default function AdminBookingsScreen() {
             <Text style={styles.emptyText}>{t('admin.noPending')}</Text>
           </View>
         ) : pending.map((b) => (
-          <View key={b.id} style={styles.pendingCard}>
-            <View style={styles.pendingHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.pendingRoom}>{rooms.find((r) => r.id === b.roomId)?.name ?? b.roomId}</Text>
-                <Text style={styles.pendingMeta}>{b.date} · {b.startTime}–{b.endTime}</Text>
-              </View>
-              <StatusBadge status={b.status} small />
-            </View>
-            <Text style={styles.pendingPurpose}>{b.purpose}</Text>
-            <Text style={styles.pendingAssoc}>{b.association} · {b.contactName}</Text>
-            {b.notes ? <Text style={styles.pendingNotes}>{b.notes}</Text> : null}
-            <View style={styles.actions}>
-              <TouchableOpacity style={[styles.btn, styles.btnValidate]} onPress={() => validate(b.id)}>
-                <Ionicons name="checkmark" size={16} color={COLORS.validated.text} />
-                <Text style={[styles.btnText, { color: COLORS.validated.text }]}>{t('admin.validate')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.btn, styles.btnRefuse]} onPress={() => setRefuseId(b.id)}>
-                <Ionicons name="close" size={16} color={COLORS.refused.text} />
-                <Text style={[styles.btnText, { color: COLORS.refused.text }]}>{t('admin.refuse')}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+          <PendingCard
+            key={b.id}
+            booking={b}
+            rooms={rooms}
+            onValidate={validate}
+            onRefuse={(id) => setRefuseId(id)}
+            onPress={(id) => router.push(`/booking/detail/${id}`)}
+          />
         ))
       )}
 
@@ -86,6 +137,7 @@ export default function AdminBookingsScreen() {
         <BookingCard
           key={b.id}
           booking={b}
+          showRequester
           onPress={() => router.push(`/booking/detail/${b.id}`)}
         />
       ))}
@@ -138,6 +190,8 @@ const styles = StyleSheet.create({
   pendingPurpose:{ fontSize: FONTS.sizes.sm, color: COLORS.text, marginBottom: 3 },
   pendingAssoc:  { fontSize: FONTS.sizes.sm, color: COLORS.textMuted, marginBottom: 3 },
   pendingNotes:  { fontSize: FONTS.sizes.xs, color: COLORS.textHint, fontStyle: 'italic', marginBottom: 3 },
+  requesterRow:  { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 3 },
+  requesterName: { fontSize: FONTS.sizes.xs, color: COLORS.primary, fontWeight: FONTS.weights.medium },
 
   actions:     { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
   btn:         { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: SPACING.sm, borderRadius: RADIUS.md, gap: 4 },

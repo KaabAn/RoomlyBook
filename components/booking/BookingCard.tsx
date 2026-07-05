@@ -2,17 +2,20 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useRoom } from '@/hooks/useRooms'
+import { useProfileName } from '@/hooks/useBookings'
 import { COLORS, FONTS, SPACING, RADIUS } from '@/constants'
 import type { Booking } from '@/types'
 
 interface Props {
   booking: Booking
   compact?: boolean
+  showRequester?: boolean
   onPress?: () => void
 }
 
-export function BookingCard({ booking, compact, onPress }: Props) {
-  const room = useRoom(booking.roomId)
+export function BookingCard({ booking, compact, showRequester, onPress }: Props) {
+  const room          = useRoom(booking.roomId)
+  const requesterName = useProfileName(showRequester ? booking.requestedBy : undefined)
 
   return (
     <TouchableOpacity
@@ -38,6 +41,12 @@ export function BookingCard({ booking, compact, onPress }: Props) {
           </Text>
           {!compact && (
             <Text style={styles.assoc} numberOfLines={1}>{booking.association}</Text>
+          )}
+          {showRequester && requesterName && (
+            <View style={styles.requesterRow}>
+              <Ionicons name="person-circle-outline" size={12} color={COLORS.primary} />
+              <Text style={styles.requester} numberOfLines={1}>{requesterName}</Text>
+            </View>
           )}
         </View>
         <StatusBadge status={booking.status} small />
@@ -89,5 +98,16 @@ const styles = StyleSheet.create({
     fontSize: FONTS.sizes.xs,
     color: COLORS.textHint,
     marginTop: 2,
+  },
+  requesterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginTop: 3,
+  },
+  requester: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.primary,
+    fontWeight: FONTS.weights.medium,
   },
 })
