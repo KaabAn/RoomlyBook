@@ -36,9 +36,9 @@ export default function UserTabLayout() {
       screenOptions={{
         tabBarActiveTintColor:   COLORS.primary,
         tabBarInactiveTintColor: COLORS.textHint,
-        tabBarStyle:             { borderTopWidth: 0.5, borderTopColor: COLORS.border },
-        tabBarLabelStyle:        { fontSize: 10 },
-        headerStyle:             { backgroundColor: COLORS.surface },
+        tabBarStyle:             { position: 'absolute', marginHorizontal: 16, marginBottom: 14, height: 68, borderRadius: 28, borderTopWidth: 0, backgroundColor: COLORS.surface, shadowColor: COLORS.shadow, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.14, shadowRadius: 18, elevation: 8 },
+        tabBarLabelStyle:        { fontSize: 10, fontWeight: '600', marginBottom: 8 },
+        headerStyle:             { backgroundColor: COLORS.background },
         headerTintColor:         COLORS.primary,
         headerTitleStyle:        { fontWeight: '600' },
       }}

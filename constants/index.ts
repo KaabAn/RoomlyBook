@@ -1,82 +1,64 @@
 import type { BookingStatus } from '@/types'
 
-// ─── Palette principale ───────────────────────────────────────────────────────
 export const COLORS = {
-  primary:        '#1D9E75',
-  primaryDark:    '#0F6E56',
-  primaryLight:   '#E1F5EE',
-  primaryMuted:   '#9FE1CB',
+  primary: '#0E7A5F',
+  primaryDark: '#064734',
+  primaryLight: '#E8F6F1',
+  primaryMuted: '#A7DCCB',
+  emerald: '#10A36D',
+  gold: '#E7A72F',
 
-  surface:        '#FFFFFF',
-  surfaceAlt:     '#F4F4F0',
-  background:     '#EBEBEB',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F7F9F7',
+  background: '#F4F7F5',
+  backgroundSoft: '#EEF7F2',
 
-  text:           '#1A1A1A',
-  textMuted:      '#666666',
-  textHint:       '#AAAAAA',
+  text: '#0B1F1A',
+  textMuted: '#5F6F6A',
+  textHint: '#98A5A1',
 
-  border:         'rgba(0,0,0,0.10)',
-  borderStrong:   'rgba(0,0,0,0.20)',
+  border: 'rgba(10, 60, 45, 0.08)',
+  borderStrong: 'rgba(10, 60, 45, 0.16)',
+  shadow: 'rgba(7, 43, 33, 0.16)',
 
-  // Statuts
-  pending:        { bg: '#FAEEDA', text: '#633806', border: '#EF9F27' },
-  inProgress:     { bg: '#E6F1FB', text: '#0C447C', border: '#378ADD' },
-  validated:      { bg: '#EAF3DE', text: '#27500A', border: '#639922' },
-  refused:        { bg: '#FCEBEB', text: '#791F1F', border: '#E24B4A' },
+  pending: { bg: '#FFF5DF', text: '#81530A', border: '#F0B84B' },
+  inProgress: { bg: '#E8F1FF', text: '#1451A3', border: '#7EAAFF' },
+  validated: { bg: '#E9F8EF', text: '#0D6A41', border: '#9BD7B5' },
+  refused: { bg: '#FDECEC', text: '#A92828', border: '#F0A0A0' },
 
-  // Salles
-  roomColors: [
-    '#1D9E75', '#378ADD', '#7F77DD',
-    '#D4537E', '#BA7517', '#E24B4A',
-    '#888780',
-  ],
+  roomColors: ['#0E7A5F', '#1C8B7B', '#2F80ED', '#6C63FF', '#D97706', '#DC2626', '#64748B'],
 } as const
 
-export const STATUS_CONFIG: Record<BookingStatus, {
-  bg: string; text: string; border: string; labelKey: string; icon: string
-}> = {
-  pending:    { ...COLORS.pending,    labelKey: 'status.pending',    icon: 'clock' },
-  inProgress: { ...COLORS.inProgress, labelKey: 'status.inProgress', icon: 'loader' },
-  validated:  { ...COLORS.validated,  labelKey: 'status.validated',  icon: 'check' },
-  refused:    { ...COLORS.refused,    labelKey: 'status.refused',    icon: 'x' },
+export const STATUS_CONFIG: Record<BookingStatus, { bg: string; text: string; border: string; labelKey: string; icon: string }> = {
+  pending: { ...COLORS.pending, labelKey: 'status.pending', icon: 'time' },
+  inProgress: { ...COLORS.inProgress, labelKey: 'status.inProgress', icon: 'hourglass' },
+  validated: { ...COLORS.validated, labelKey: 'status.validated', icon: 'checkmark' },
+  refused: { ...COLORS.refused, labelKey: 'status.refused', icon: 'close' },
 }
 
-// ─── Typographie ──────────────────────────────────────────────────────────────
 export const FONTS = {
-  sizes: {
-    xs:   11,
-    sm:   13,
-    md:   15,
-    lg:   17,
-    xl:   20,
-    xxl:  24,
-    h1:   28,
+  sizes: { xs: 11, sm: 13, md: 15, lg: 18, xl: 22, xxl: 26, h1: 31 },
+  weights: { regular: '400' as const, medium: '500' as const, semibold: '600' as const, bold: '800' as const },
+}
+
+export const SPACING = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }
+export const RADIUS = { sm: 8, md: 12, lg: 18, xl: 24, xxl: 30, full: 999 }
+
+export const SHADOW = {
+  card: {
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 22,
+    elevation: 4,
   },
-  weights: {
-    regular: '400' as const,
-    medium:  '500' as const,
-    semibold:'600' as const,
-    bold:    '700' as const,
+  soft: {
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 2,
   },
 }
 
-// ─── Espacements ──────────────────────────────────────────────────────────────
-export const SPACING = {
-  xs:  4,
-  sm:  8,
-  md:  12,
-  lg:  16,
-  xl:  24,
-  xxl: 32,
-}
-
-export const RADIUS = {
-  sm:   6,
-  md:   10,
-  lg:   14,
-  xl:   20,
-  full: 999,
-}
-
-// ─── Données de démo ──────────────────────────────────────────────────────────
 export const DEMO_INSTITUTION_ID = 'inst_alrahman'
